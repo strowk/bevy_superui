@@ -15,9 +15,22 @@ Add the import at the top of your global stylesheet (mirrors Tailwind's
 @import ".superui/build/utilities.generated.css";
 ```
 
-Then enable generation — the `superui` `utilities` feature (live/HMR) or a
-`superui_css_utilities::write_generated(ui_dir)` call from `build.rs` (wasm /
-no-HMR) — and use the class names below in `class="..."` / `class={...}`.
+Then enable generation — the `superui` `utilities` feature (live/HMR) or
+`supersolid`'s `utilities` build feature (wasm / no-HMR):
+
+```rust
+// build.rs
+fn main() {
+    supersolid::build::transpile_dir("assets/ui");
+}
+```
+
+```toml
+[build-dependencies]
+supersolid = { version = "0.4", features = ["utilities"] }
+```
+
+Use the class names below in `class="..."` / `class={...}`.
 
 ## Limitations
 

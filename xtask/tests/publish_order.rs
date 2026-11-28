@@ -18,6 +18,8 @@ fn order_is_topological() {
     // superui_css_utilities depends on superui_css and is an optional dep of superui
     assert!(pos("superui_css") < pos("superui_css_utilities"));
     assert!(pos("superui_css_utilities") < pos("superui"));
+    // supersolid optionally depends on superui_css_utilities (utilities feature)
+    assert!(pos("superui_css_utilities") < pos("supersolid"));
     // all 17 publishable crates present, each once
     assert_eq!(order.len(), 17);
     let mut sorted = order.clone();
