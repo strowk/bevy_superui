@@ -200,14 +200,18 @@ git commit -m "refactor(todomvc): drop superui_css_utilities build-dep; use supe
 
 ---
 
-### Task 3: Update docs and the supersolid plugin skill
+### Task 3: Update docs, the supersolid plugin skill, and release hygiene
 
 **Files:**
 - Modify: `website/src/docs/concepts/styling.md`
 - Modify: `plugins/bevy_superui/skills/supersolid/references/class-utilities.md`
+- Modify: `xtask/tests/publish_order.rs` (document the new dep edge)
+- Modify: `plugins/bevy_superui/.claude-plugin/plugin.json` (plugin version bump)
 
 **Interfaces:**
-- Consumes: the new one-line `build.rs` + `features = ["utilities"]` convention from Tasks 1–2.
+- Consumes: the new one-line `build.rs` + `features = ["utilities"]` convention from Tasks 1–2, and the `supersolid → superui_css_utilities` dependency edge Task 1 introduced.
+
+**Note (controller rulings, carried in):** `xtask/src/lib.rs::publish_order()` needs NO change — `superui_css_utilities` already precedes `supersolid`. Do NOT bump the workspace crate version and do NOT run any `cargo publish`/release command (out of scope; the factory/PR handles crate releases).
 
 - [ ] **Step 1: Find every doc mention of the old two-call pattern**
 
@@ -225,16 +229,25 @@ fn main() {
 
 with the build-dependency shown as `supersolid = { ..., features = ["utilities"] }`, and remove instructions to add `superui_css_utilities` as a build-dependency or to call `write_generated`. Keep the authored-stylesheet `@import ".superui/build/utilities.generated.css"` guidance as-is.
 
-- [ ] **Step 3: Consult the `releasing-crates` skill** (editing the supersolid plugin skill triggers it) to decide whether the new public `utilities` feature on `supersolid` warrants a version bump / changelog entry, and apply whatever it directs.
+- [ ] **Step 3: Document the new publish-order dep edge** in `xtask/tests/publish_order.rs`. Task 1 added `supersolid → superui_css_utilities`, so add an assertion next to the existing `superui_css_utilities` ones that documents it:
 
-- [ ] **Step 4: Verify the docs read correctly**
+```rust
+// supersolid optionally depends on superui_css_utilities (utilities feature)
+assert!(pos("superui_css_utilities") < pos("supersolid"));
+```
+
+Leave `publish_order()` and the `order.len()`/`sorted.len()` counts (17) unchanged — no crate was added. Run `cargo test -p xtask` and confirm it passes.
+
+- [ ] **Step 4: Bump the plugin version** (releasing-crates skill: editing anything under `plugins/bevy_superui/skills/` requires it). In `plugins/bevy_superui/.claude-plugin/plugin.json`, change `"version": "0.1.4"` to `"version": "0.1.5"`. Do NOT touch the workspace crate version and do NOT run any publish command.
+
+- [ ] **Step 5: Verify the docs read correctly**
 
 Run: `git grep -n "write_generated" -- website plugins`
 Expected: no remaining instruction telling an app author to call `write_generated` or add `superui_css_utilities` to `[build-dependencies]` (a mention in the design/spec history is fine).
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
-git add website/src/docs/concepts/styling.md plugins/bevy_superui/skills/supersolid/references/class-utilities.md
+git add website/src/docs/concepts/styling.md plugins/bevy_superui/skills/supersolid/references/class-utilities.md xtask/tests/publish_order.rs plugins/bevy_superui/.claude-plugin/plugin.json
 git commit -m "docs(utilities): show one-line build.rs via supersolid utilities feature"
 ```
