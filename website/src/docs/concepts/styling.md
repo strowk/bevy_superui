@@ -41,10 +41,23 @@ Tailwind's `@tailwind utilities;`):
 @import ".superui/build/utilities.generated.css";
 ```
 
-Then turn on generation — the `superui` `utilities` feature for live/HMR runs, or a
-`superui_css_utilities::write_generated(ui_dir)` call from `build.rs` for wasm /
-no-HMR builds (see [Project Structure](../project-structure.md)). Now use the class
-names in `class="..."` / `class={...}`.
+Then turn on generation — the `superui` `utilities` feature for live/HMR runs, or
+`supersolid`'s `utilities` build feature for wasm / no-HMR builds (see
+[Project Structure](../project-structure.md)):
+
+```rust
+// build.rs
+fn main() {
+    supersolid::build::transpile_dir("assets/ui");
+}
+```
+
+```toml
+[build-dependencies]
+supersolid = { version = "0.4", features = ["utilities"] }
+```
+
+Now use the class names in `class="..."` / `class={...}`.
 
 Two constraints follow from the build-time scan:
 

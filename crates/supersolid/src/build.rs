@@ -10,8 +10,28 @@ use std::cell::RefCell;
 ///
 /// Skips work entirely when `CARGO_FEATURE_HMR` is set: those builds load the live
 /// `.tsx` through the transpiling asset loader, so the artifact is unused.
+///
+/// Built with the `utilities` feature, this also (re)generates
+/// `<ui_dir>/.superui/build/utilities.generated.css` from the class-utility names
+/// found across the directory.
 pub fn transpile_dir(ui_dir: &str) {
-    transpile_dir_impl(ui_dir, std::env::var_os("CARGO_FEATURE_HMR").is_some());
+    let skip = std::env::var_os("CARGO_FEATURE_HMR").is_some();
+    transpile_dir_impl(ui_dir, skip);
+    #[cfg(feature = "utilities")]
+    generate_utilities_impl(ui_dir, skip);
+}
+
+#[cfg(feature = "utilities")]
+fn generate_utilities_impl(ui_dir: &str, skip: bool) {
+    if skip {
+        return;
+    }
+    for d in superui_css_utilities::write_generated(ui_dir) {
+        println!(
+            "cargo:warning=superui/utilities: dropped `{}` — {}",
+            d.class, d.reason
+        );
+    }
 }
 
 fn transpile_dir_impl(ui_dir: &str, skip: bool) {
@@ -193,5 +213,49 @@ mod tests {
         transpile_dir_impl(&dir_str, true);
 
         assert!(!dir.join(".superui").exists(), "skip=true must not transpile");
+    }
+
+    #[cfg(feature = "utilities")]
+    #[test]
+    fn generate_utilities_writes_sheet() {
+        use super::generate_utilities_impl;
+        let dir = temp_ui_dir("util_writes");
+        std::fs::write(dir.join("app.tsx"), "const a = <div class=\"flex\"/>;").unwrap();
+        let dir_str = dir.to_string_lossy().replace('\\', "/");
+
+        generate_utilities_impl(&dir_str, false);
+
+        let sheet = dir.join(".superui").join("build").join("utilities.generated.css");
+        assert!(sheet.exists(), "expected generated utilities sheet {sheet:?}");
+        let css = std::fs::read_to_string(&sheet).unwrap();
+        assert!(css.contains("superui class utilities"), "sheet must carry the generated header:\n{css}");
+    }
+
+    #[cfg(feature = "utilities")]
+    #[test]
+    fn generate_utilities_writes_header_only_sheet_when_no_classes() {
+        use super::generate_utilities_impl;
+        let dir = temp_ui_dir("util_empty");
+        std::fs::write(dir.join("app.tsx"), "const a = 1;").unwrap();
+        let dir_str = dir.to_string_lossy().replace('\\', "/");
+
+        generate_utilities_impl(&dir_str, false);
+
+        let sheet = dir.join(".superui").join("build").join("utilities.generated.css");
+        assert!(sheet.exists(), "header-only sheet must still be written so @import never dangles");
+    }
+
+    #[cfg(feature = "utilities")]
+    #[test]
+    fn generate_utilities_skips_under_hmr() {
+        use super::generate_utilities_impl;
+        let dir = temp_ui_dir("util_hmr");
+        std::fs::write(dir.join("app.tsx"), "const a = <div class=\"flex\"/>;").unwrap();
+        let dir_str = dir.to_string_lossy().replace('\\', "/");
+
+        generate_utilities_impl(&dir_str, true);
+
+        let sheet = dir.join(".superui").join("build").join("utilities.generated.css");
+        assert!(!sheet.exists(), "skip=true (HMR) must not write the sheet, found {sheet:?}");
     }
 }

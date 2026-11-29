@@ -136,9 +136,17 @@ fn write_header(md: &mut String, target: Target) {
              ```css\n\
              @import \".superui/build/utilities.generated.css\";\n\
              ```\n\n\
-             Then enable generation — the `superui` `utilities` feature (live/HMR) or a\n\
-             `superui_css_utilities::write_generated(ui_dir)` call from `build.rs` (wasm /\n\
-             no-HMR) — and use the class names below in `class=\"...\"` / `class={...}`.\n\n",
+             Then turn on generation — the `superui` `utilities` feature for live/HMR runs, or\n\
+             `supersolid`'s `utilities` build feature for wasm / no-HMR builds:\n\n\
+             ```rust\n\
+             // build.rs\n\
+             fn main() {\n    supersolid::build::transpile_dir(\"assets/ui\");\n}\n\
+             ```\n\n\
+             ```toml\n\
+             [build-dependencies]\n\
+             supersolid = { version = \"0.4\", features = [\"utilities\"] }\n\
+             ```\n\n\
+             Then use the class names below in `class=\"...\"` / `class={...}`.\n\n",
         ),
     }
 
